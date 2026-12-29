@@ -405,10 +405,70 @@ function init() {
   }
 }
 
+
+var NEVER_SINK_BASE = "https://raw.githubusercontent.com/NeverSinkDev/NeverSink-Filter-for-PoE2/main/";
+var FILTER_PRESETS = [
+  { file: "NeverSink's filter 2 - 0-SOFT.filter", label: "0 · SOFT", note: "Почти всё видно. Для самого старта, пока нет экипировки." },
+  { file: "NeverSink's filter 2 - 1-REGULAR.filter", label: "1 · REGULAR", note: "Стандартный баланс. Показывает нужное, прячет мусор." },
+  { file: "NeverSink's filter 2 - 2-SEMI-STRICT.filter", label: "2 · SEMI-STRICT", note: "Строже. Меньше лишнего на экране в кампании." },
+  { file: "NeverSink's filter 2 - 3-STRICT.filter", label: "3 · STRICT", note: "Для карт: остаются ценные вещи и валюта." },
+  { file: "NeverSink's filter 2 - 4-VERY-STRICT.filter", label: "4 · VERY-STRICT", note: "Только ценное и полезное." },
+  { file: "NeverSink's filter 2 - 5-UBER-STRICT.filter", label: "5 · UBER-STRICT", note: "Только дорогое. Для быстрых забегов." },
+  { file: "NeverSink's filter 2 - 6-UBER-PLUS-STRICT.filter", label: "6 · UBER-PLUS-STRICT", note: "Самое строгое. Прячет почти всё." }
+];
+
+function buildFilterHtml() {
+  var rows = FILTER_PRESETS.map(function (f, i) {
+    return '<div class="card">' +
+      '<div class="filter-name">' + esc(f.label) + '</div>' +
+      '<div class="filter-note">' + esc(f.note) + '</div>' +
+      '<button class="load-btn filter-dl" data-index="' + i + '">Скачать .filter</button>' +
+      '</div>';
+  }).join("");
+  return '<h2>Лут-фильтр</h2>' +
+    '<div class="box">Фильтр NeverSink для Path of Exile 2, версия 1.0.3b, лицензия MIT. ' +
+    'Выбери строгость, скачай файл и положи его в папку фильтров игры. В игре: Настройки → Игра → Фильтр предметов, там выбери скачанный файл.</div>' +
+    '<div class="box"><a href="https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2" target="_blank" rel="noopener">github.com/NeverSinkDev/NeverSink-Filter-for-PoE2</a></div>' +
+    '<div id="filterStatus" class="import-status"></div>' + rows;
+}
+
+function initFilter() {
+  var tab = document.querySelector('.tab-panel[data-tab="filter"]');
+  if (!tab) return;
+  tab.innerHTML = buildFilterHtml();
+  var status = document.getElementById("filterStatus");
+  tab.querySelectorAll(".filter-dl").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      var f = FILTER_PRESETS[Number(btn.dataset.index)];
+      btn.disabled = true;
+      if (status) { status.style.color = ""; status.textContent = "Скачиваю " + f.label + "..."; }
+      try {
+        var res = await fetch(NEVER_SINK_BASE + encodeURIComponent(f.file));
+        if (!res.ok) throw new Error("Сервер отдал " + res.status);
+        var text = await res.text();
+        var blob = new Blob([text], { type: "text/plain" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = f.file;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        if (status) { status.style.color = "#7ad07a"; status.textContent = "Готово: " + f.file + " скачан (" + Math.round(text.length / 1024) + " КБ)"; }
+      } catch (e) {
+        if (status) { status.style.color = "#ff6b6b"; status.textContent = (e && e.message) ? e.message : "Ошибка скачивания"; }
+      }
+      btn.disabled = false;
+    });
+  });
+}
+
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", function () { init(); initFilter(); });
   } else {
     init();
+    initFilter();
   }
 }

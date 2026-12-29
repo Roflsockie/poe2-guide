@@ -106,3 +106,9 @@ body {
 .guide-tab table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
 .guide-tab th, .guide-tab td { border: 1px solid #2a2520; padding: 6px 8px; text-align: left; vertical-align: top; }
 .guide-tab th { color: var(--accent); background: #1a1612; }
+
+.filter-name { font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+.filter-note { font-size: 13px; margin-bottom: 8px; }
+.filter-dl { width: 100%; }
+.tab-panel[data-tab="filter"] .box { background: #1a1612; border: 1px solid #2a2520; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.tab-panel[data-tab="filter"] .box a { color: var(--accent); word-break: break-word; }
