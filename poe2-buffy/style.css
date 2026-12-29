@@ -114,3 +114,10 @@ body {
 .tab-panel[data-tab="filter"] .box a { color: var(--accent); word-break: break-word; }
 
 [hidden] { display: none !important; }
+
+#savesBox { margin-top: 4px; }
+.saves-title { font-size: 13px; color: var(--accent); margin: 4px 0 6px; font-weight: 600; }
+.save-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1a1612; border: 1px solid #2a2520; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: 13px; }
+.save-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.save-btns { display: flex; gap: 6px; flex: 0 0 auto; }
+.save-btns .load-btn { padding: 4px 8px; font-size: 12px; }

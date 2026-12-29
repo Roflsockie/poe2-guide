@@ -350,6 +350,8 @@ function init() {
           updateTreeUI();
         }
         loadGuide();
+        saveBuild(build);
+        renderSaves();
         selectTab("items");
       } catch (e) {
         if (status) { status.textContent = (e && e.message) ? e.message : "Ошибка"; status.style.color = "#ff6b6b"; }
@@ -405,6 +407,74 @@ function init() {
   }
 }
 
+
+
+var SAVES_KEY = "poe2buffy_saves";
+function getSaves() {
+  try { return JSON.parse(localStorage.getItem(SAVES_KEY) || "[]"); } catch (e) { return []; }
+}
+function putSaves(list) {
+  try { localStorage.setItem(SAVES_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) {}
+}
+function buildName(b) {
+  var parts = [b.className, b.ascendancyName].filter(Boolean);
+  return (parts.join(" · ") || "Билд") + (b.level ? " · ур. " + b.level : "");
+}
+function saveBuild(b) {
+  var list = getSaves();
+  var name = buildName(b);
+  list = list.filter(function (x) { return x.name !== name; });
+  list.unshift({ name: name, at: Date.now(), build: b });
+  putSaves(list);
+}
+function openBuild(b) {
+  currentBuild = b;
+  renderAll(b);
+  if (treeData) {
+    treeView = computeTreeView(treeData, b);
+    var c = document.getElementById("treeCanvas");
+    if (c) fitTreeView(c, treeView);
+    updateTreeUI();
+  }
+  loadGuide();
+  selectTab("items");
+}
+function renderSaves() {
+  var box = document.getElementById("savesBox");
+  if (!box) return;
+  var list = getSaves();
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="saves-title">Мои билды</div>' + list.map(function (s, i) {
+    return '<div class="save-row"><span class="save-name">' + esc(s.name) + '</span>' +
+      '<span class="save-btns"><button class="load-btn save-open" data-i="' + i + '">Открыть</button>' +
+      '<button class="load-btn save-del" data-i="' + i + '">Удалить</button></span></div>';
+  }).join("");
+}
+function initSaves() {
+  var panel = document.getElementById("importPanel");
+  if (!panel) return;
+  if (!document.getElementById("savesBox")) {
+    var box = document.createElement("div");
+    box.id = "savesBox";
+    panel.appendChild(box);
+  }
+  var boxEl = document.getElementById("savesBox");
+  boxEl.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.classList) return;
+    var i = Number(t.dataset.i);
+    if (t.classList.contains("save-open")) {
+      var s = getSaves()[i];
+      if (s) openBuild(s.build);
+    } else if (t.classList.contains("save-del")) {
+      var l = getSaves();
+      l.splice(i, 1);
+      putSaves(l);
+      renderSaves();
+    }
+  });
+  renderSaves();
+}
 
 var NEVER_SINK_BASE = "https://raw.githubusercontent.com/NeverSinkDev/NeverSink-Filter-for-PoE2/main/";
 var FILTER_PRESETS = [
@@ -466,9 +536,10 @@ function initFilter() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { init(); initFilter(); });
+    document.addEventListener("DOMContentLoaded", function () { init(); initFilter(); initSaves(); });
   } else {
     init();
     initFilter();
+    initSaves();
   }
 }
