@@ -1,0 +1,413 @@
+import { decodePobCode } from "./pob.js";
+import { parsePobXml } from "./build.js";
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function renderItems(build) {
+  const items = (build && build.items) || [];
+  return items
+    .map(function (item) {
+      const mods = (item.mods || [])
+        .map(function (m) {
+          return "<li>" + esc(m) + "</li>";
+        })
+        .join("");
+      return (
+        '<div class="card">' +
+        '<div class="card-slot">' + esc(item.slot || "") + "</div>" +
+        '<div class="card-rarity">' + esc(item.rarity || "") + "</div>" +
+        '<div class="card-name">' + esc(item.name || "") + "</div>" +
+        '<div class="card-base">' + esc(item.baseType || "") + "</div>" +
+        '<ul class="card-mods">' + mods + "</ul>" +
+        "</div>"
+      );
+    })
+    .join("");
+}
+
+export function renderSkills(build) {
+  const skills = (build && build.skills) || [];
+  return skills
+    .filter(function (s) { return s && s.name; })
+    .map(function (s) {
+      const chips = (s.supports || [])
+        .map(function (sup) {
+          return '<span class="chip">' + esc(sup) + "</span>";
+        })
+        .join("");
+      return (
+        '<div class="card">' +
+        '<div class="card-name">' + esc(s.name) + " · ур. " + esc(s.level) + "</div>" +
+        '<div class="chips">' + chips + "</div>" +
+        "</div>"
+      );
+    })
+    .join("");
+}
+
+export function renderGuide(guide) {
+  const title = (guide && guide.title) || "";
+  const intro = (guide && guide.intro) || "";
+  const sections = (guide && guide.sections) || [];
+  let html = "<h2>" + title + "</h2>";
+  html += '<div class="guide-intro">' + intro + "</div>";
+  sections.forEach(function (sec) {
+    html += "<h3>" + (sec.heading || "") + "</h3>";
+    html += sec.html || "";
+  });
+  return html;
+}
+
+async function loadGuide() {
+  if (typeof fetch === "undefined") return;
+  try {
+    const res = await fetch("./data/guide.json");
+    const guide = await res.json();
+    const guideTab = document.querySelector('.tab-panel[data-tab="guide"]');
+    if (guideTab) guideTab.innerHTML = renderGuide(guide);
+  } catch (e) {}
+}
+
+function r0(v) { return Math.round(Number(v) || 0); }
+function r1(v) { return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1); }
+
+export function renderStats(build) {
+  const s = (build && build.stats) || {};
+  const nodes = (build && build.nodes) || [];
+  const spiritUsed = r0((s.Spirit || 0) - (s.SpiritUnreserved || 0));
+  const rows = [
+    ["Здоровье", r0(s.Life)],
+    ["Энергощит", r0(s.EnergyShield)],
+    ["Мана", r0(s.Mana)],
+    ["Дух", "занято " + spiritUsed + " из " + r0(s.Spirit)],
+    ["Эффективное здоровье", r1(s.TotalEHP)],
+    ["Броня", r0(s.Armour)],
+    ["Уклонение", r0(s.Evasion)],
+    ["Отклонение", r0(s.DeflectChance) + "%"],
+    ["Блок", r0(s.EffectiveBlockChance) + "%"],
+    ["Огонь", r0(s.FireResist) + "%"],
+    ["Холод", r0(s.ColdResist) + "%"],
+    ["Молния", r0(s.LightningResist) + "%"],
+    ["Хаос", r0(s.ChaosResist) + "%"],
+    ["Макс. удар: физ", r0(s.PhysicalMaximumHitTaken)],
+    ["Макс. удар: огонь", r0(s.FireMaximumHitTaken)],
+    ["Макс. удар: холод", r0(s.ColdMaximumHitTaken)],
+    ["Макс. удар: молния", r0(s.LightningMaximumHitTaken)],
+    ["Макс. удар: хаос", r0(s.ChaosMaximumHitTaken)],
+    ["Скорость бега", r0((s.EffectiveMovementSpeedMod || 0) * 100) + "%"],
+    ["Сила", r0(s.Str)],
+    ["Ловкость", r0(s.Dex)],
+    ["Интеллект", r0(s.Int)],
+    ["Древо", nodes.length + " узлов"],
+  ];
+  return '<div class="stats">' + rows.map(function (r) {
+    return '<div class="stat"><span class="stat-label">' + esc(r[0]) + ':</span> <span class="stat-value">' + esc(r[1]) + "</span></div>";
+  }).join("") + "</div>";
+}
+
+export function computeTreeView(treeData, build) {
+  const nodes = (treeData && treeData.nodes) || {};
+  const allocated = new Set((build && build.nodes) || []);
+  const allocatedKeys = new Set();
+  Object.keys(nodes).forEach(function (key) {
+    const n = nodes[key];
+    if (allocated.has(key) || allocated.has(String(n.id)) || allocated.has(String(n.skill))) {
+      allocatedKeys.add(key);
+    }
+  });
+  const points = Object.keys(nodes).map(function (key) {
+    const n = nodes[key];
+    const kind = n.isKeystone ? "keystone" : n.isNotable ? "notable" : "normal";
+    return { x: n.x, y: n.y, alloc: allocatedKeys.has(key), kind: kind };
+  });
+  const seen = new Set();
+  const edges = [];
+  Object.keys(nodes).forEach(function (key) {
+    const n = nodes[key];
+    const outs = n.out || [];
+    outs.forEach(function (outId) {
+      const target = nodes[outId] || (function () {
+        // search by id or skill
+        for (const k in nodes) {
+          if (String(nodes[k].id) === String(outId) || String(nodes[k].skill) === String(outId)) return nodes[k];
+        }
+        return null;
+      })();
+      if (!target) return;
+      const pairKey = String(key) < String(outId) ? String(key) + "|" + String(outId) : String(outId) + "|" + String(key);
+      if (seen.has(pairKey)) return;
+      seen.add(pairKey);
+      edges.push([n.x, n.y, target.x, target.y]);
+    });
+  });
+  const allocatedNotables = [];
+  Object.keys(nodes).forEach(function (key) {
+    const n = nodes[key];
+    if (!allocatedKeys.has(key)) return;
+    if ((n.isNotable || n.isKeystone) && n.name) allocatedNotables.push(n.name);
+  });
+  return { points: points, edges: edges, allocatedNotables: allocatedNotables };
+}
+
+export function extractMaxrollId(url) {
+  const m = String(url).match(/maxroll\.gg\/poe2\/pob\/([A-Za-z0-9_-]+)/i);
+  return m ? m[1] : null;
+}
+
+export function extractPobbId(url) {
+  const m = String(url).match(/pobb\.in\/([A-Za-z0-9_-]+)/i);
+  return m ? m[1] : null;
+}
+
+export async function resolvePobInput(text) {
+  const t = String(text == null ? "" : text).trim();
+  if (!t) throw new Error("Не понял ссылку или код");
+  if (t.startsWith("<")) return t;
+  if (!/\s/.test(t) && !/https?:\/\//i.test(t)) return t;
+  const maxId = extractMaxrollId(t);
+  if (maxId) {
+    const res = await fetch("https://planners.maxroll.gg/profiles/load/poe2/" + maxId);
+    const json = await res.json();
+    const data = typeof json.data === "string" ? JSON.parse(json.data) : json.data;
+    if (!data || !data.pobCode) throw new Error("Не понял ссылку или код");
+    return data.pobCode;
+  }
+  const pobbId = extractPobbId(t);
+  if (pobbId) {
+    const res = await fetch("https://pobb.in/" + pobbId + "/raw");
+    const txt = await res.text();
+    return String(txt).trim();
+  }
+  throw new Error("Не понял ссылку или код");
+}
+
+export function renderAll(build) {
+  if (typeof document === "undefined") return;
+  var itemsTab = document.querySelector('.tab-panel[data-tab="items"]');
+  var gemsTab = document.querySelector('.tab-panel[data-tab="gems"]');
+  if (itemsTab) itemsTab.innerHTML = renderItems(build);
+  if (gemsTab) gemsTab.innerHTML = renderSkills(build);
+  var statsTab = document.querySelector('.tab-panel[data-tab="stats"]');
+  if (statsTab) statsTab.innerHTML = renderStats(build);
+}
+
+function selectTab(name) {
+  var buttons = document.querySelectorAll(".tab-btn");
+  var panels = document.querySelectorAll(".tab-panel");
+  buttons.forEach(function (btn) {
+    btn.setAttribute("aria-selected", btn.dataset.tab === name ? "true" : "false");
+  });
+  panels.forEach(function (panel) {
+    panel.hidden = panel.dataset.tab !== name;
+  });
+}
+
+var currentBuild = null;
+var treeData = null;
+var treeView = null;
+var treeTransform = { scale: 1, x: 0, y: 0 };
+var treeDragging = false;
+var treeDragStart = null;
+
+function zoomAtCenter(canvas, factor) {
+  if (!canvas) return;
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const newScale = treeTransform.scale * factor;
+  treeTransform.x = cx - (cx - treeTransform.x) * (newScale / treeTransform.scale);
+  treeTransform.y = cy - (cy - treeTransform.y) * (newScale / treeTransform.scale);
+  treeTransform.scale = newScale;
+  updateTreeUI();
+}
+
+function fitTreeView(canvas, view) {
+  const pts = view.points.filter(function (p) { return p.alloc; });
+  const source = pts.length ? pts : view.points;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  source.forEach(function (p) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  });
+  const pad = 40;
+  const bw = (maxX - minX) || 1;
+  const bh = (maxY - minY) || 1;
+  const scale = Math.min((canvas.width - pad * 2) / bw, (canvas.height - pad * 2) / bh);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  treeTransform.scale = scale;
+  treeTransform.x = canvas.width / 2 - cx * scale;
+  treeTransform.y = canvas.height / 2 - cy * scale;
+}
+
+function drawTree(canvas, view, transform) {
+  if (!canvas || !view) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = "#12100e";
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(transform.x, transform.y);
+  ctx.scale(transform.scale, transform.scale);
+  ctx.strokeStyle = "#332c23";
+  ctx.lineWidth = 1;
+  view.edges.forEach(function (e) {
+    ctx.beginPath();
+    ctx.moveTo(e[0], e[1]);
+    ctx.lineTo(e[2], e[3]);
+    ctx.stroke();
+  });
+  view.points.forEach(function (p) {
+    const r = p.kind === "keystone" ? 7 : p.kind === "notable" ? 5 : 3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    if (p.alloc) {
+      ctx.fillStyle = "#e6c169";
+      ctx.fill();
+      if (p.kind === "notable" || p.kind === "keystone") {
+        ctx.strokeStyle = "#e6c169";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = "#6b6255";
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
+function updateTreeUI() {
+  const canvas = document.getElementById("treeCanvas");
+  const info = document.getElementById("treeInfo");
+  const notables = document.getElementById("treeNotables");
+  if (!treeView) return;
+  const allocCount = treeView.points.filter(function (p) { return p.alloc; }).length;
+  if (info) info.textContent = "Узлов взято: " + allocCount + " из " + treeView.points.length;
+  if (notables) notables.textContent = treeView.allocatedNotables.join(", ");
+  if (canvas) drawTree(canvas, treeView, treeTransform);
+}
+
+async function loadTree() {
+  if (typeof fetch === "undefined") return;
+  try {
+    const res = await fetch("./data/tree.json");
+    treeData = await res.json();
+    if (currentBuild) {
+      treeView = computeTreeView(treeData, currentBuild);
+      const canvas = document.getElementById("treeCanvas");
+      if (canvas) fitTreeView(canvas, treeView);
+      updateTreeUI();
+    }
+  } catch (e) {}
+}
+
+function init() {
+  var buttons = document.querySelectorAll(".tab-btn");
+  var panels = document.querySelectorAll(".tab-panel");
+  var importBtn = document.getElementById("importBtn");
+  var panel = document.getElementById("importPanel");
+  var loadBtn = document.getElementById("pobLoad");
+  var input = document.getElementById("pobInput");
+  var itemsTab = document.querySelector('.tab-panel[data-tab="items"]');
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      selectTab(btn.dataset.tab);
+    });
+  });
+
+  if (importBtn && panel) {
+    importBtn.addEventListener("click", function () {
+      panel.hidden = !panel.hidden;
+    });
+  }
+
+  var status = document.getElementById("importStatus");
+  if (loadBtn && input && itemsTab) {
+    loadBtn.addEventListener("click", async function () {
+      if (status) { status.textContent = ""; status.style.color = ""; }
+      try {
+        var code = await resolvePobInput(input.value);
+        var xml = await decodePobCode(code);
+        var build = parsePobXml(xml);
+        currentBuild = build;
+        try { localStorage.setItem("poe2buffy_last", JSON.stringify(build)); } catch (e) {}
+        renderAll(build);
+        if (treeData) {
+          treeView = computeTreeView(treeData, build);
+          const c = document.getElementById("treeCanvas");
+          if (c) fitTreeView(c, treeView);
+          updateTreeUI();
+        }
+        loadGuide();
+        selectTab("items");
+      } catch (e) {
+        if (status) { status.textContent = (e && e.message) ? e.message : "Ошибка"; status.style.color = "#ff6b6b"; }
+      }
+    });
+  }
+
+  try {
+    var saved = localStorage.getItem("poe2buffy_last");
+    if (saved && itemsTab) {
+      var build = JSON.parse(saved);
+      currentBuild = build;
+      renderAll(build);
+      loadGuide();
+    }
+  } catch (e) {}
+
+  var canvas = document.getElementById("treeCanvas");
+  if (canvas) {
+    canvas.addEventListener("pointerdown", function (e) {
+      treeDragging = true;
+      treeDragStart = { x: e.clientX, y: e.clientY, tx: treeTransform.x, ty: treeTransform.y };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!treeDragging || !treeDragStart) return;
+      treeTransform.x = treeDragStart.tx + (e.clientX - treeDragStart.x);
+      treeTransform.y = treeDragStart.ty + (e.clientY - treeDragStart.y);
+      updateTreeUI();
+    });
+    canvas.addEventListener("pointerup", function () {
+      treeDragging = false;
+      treeDragStart = null;
+    });
+    canvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      zoomAtCenter(canvas, factor);
+    }, { passive: false });
+  }
+  var zi = document.getElementById("treeZoomIn");
+  var zo = document.getElementById("treeZoomOut");
+  if (zi) zi.addEventListener("click", function () { zoomAtCenter(canvas, 1.2); });
+  if (zo) zo.addEventListener("click", function () { zoomAtCenter(canvas, 1 / 1.2); });
+
+  loadGuide();
+  loadTree();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+}

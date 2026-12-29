@@ -1,0 +1,9 @@
+{
+  "name": "PoE2 Buffy",
+  "short_name": "PoE2 Buffy",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#12100e",
+  "theme_color": "#e6c169",
+  "icons": []
+}
