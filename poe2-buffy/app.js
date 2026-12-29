@@ -257,8 +257,9 @@ function drawTree(canvas, view, transform) {
   ctx.save();
   ctx.translate(transform.x, transform.y);
   ctx.scale(transform.scale, transform.scale);
+  var s = transform.scale || 1;
   ctx.strokeStyle = "#332c23";
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1 / s;
   view.edges.forEach(function (e) {
     ctx.beginPath();
     ctx.moveTo(e[0], e[1]);
@@ -266,15 +267,15 @@ function drawTree(canvas, view, transform) {
     ctx.stroke();
   });
   view.points.forEach(function (p) {
-    const r = p.kind === "keystone" ? 7 : p.kind === "notable" ? 5 : 3;
+    var r = (p.alloc ? (p.kind === "keystone" ? 6 : p.kind === "notable" ? 4.5 : 3) : 1.6) / s;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     if (p.alloc) {
       ctx.fillStyle = "#e6c169";
       ctx.fill();
       if (p.kind === "notable" || p.kind === "keystone") {
-        ctx.strokeStyle = "#e6c169";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "#fff2cc";
+        ctx.lineWidth = 1.2 / s;
         ctx.stroke();
       }
     } else {
