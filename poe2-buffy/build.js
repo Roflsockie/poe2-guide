@@ -1,3 +1,13 @@
+
+function cleanMod(line) {
+  let t = String(line || "");
+  while (/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]+\})/.test(t)) {
+    t = t.replace(/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]+\})\s*/, "");
+  }
+  t = t.replace(/range:[0-9.]+\+?/g, "");
+  return t.trim();
+}
+
 function attrs(tag) {
   const out = {};
   const re = /(\w+)="([^"]*)"/g;
@@ -39,7 +49,7 @@ function parseWithDom(xml) {
     const name = lines.length > 1 ? lines[1] : "";
     const baseType = lines.length > 2 ? lines[2] : "";
     const skip = /^(Rarity:|Unique ID:|Crafted:|Prefix:|Suffix:|Item Level:|Quality:|Sockets:|Rune:|LevelReq:|Implicits:|Catalyst:|\d)/;
-    const mods = lines.slice(3).filter((l) => !skip.test(l)).map((l) => l.replace(/^(\{tags:[^}]*\})+/, ""));
+    const mods = lines.slice(3).filter((l) => !skip.test(l)).map((l) => cleanMod(l.replace(/^(\{tags:[^}]*\})+/, "")));
     items.push({ id, slot: slotMap[id] || null, rarity, name, baseType, mods });
   });
 
@@ -108,7 +118,7 @@ function parseWithRegex(xml) {
     const name = lines.length > 1 ? lines[1] : "";
     const baseType = lines.length > 2 ? lines[2] : "";
     const skip = /^(Rarity:|Unique ID:|Crafted:|Prefix:|Suffix:|Item Level:|Quality:|Sockets:|Rune:|LevelReq:|Implicits:|Catalyst:|\d)/;
-    const mods = lines.slice(3).filter((l) => !skip.test(l)).map((l) => l.replace(/^(\{tags:[^}]*\})+/, ""));
+    const mods = lines.slice(3).filter((l) => !skip.test(l)).map((l) => cleanMod(l.replace(/^(\{tags:[^}]*\})+/, "")));
     items.push({ id, slot: slotMap[id] || null, rarity, name, baseType, mods });
   }
 
