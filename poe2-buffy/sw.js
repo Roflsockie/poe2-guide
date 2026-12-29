@@ -1,4 +1,4 @@
-var CACHE = "poe2-buffy-v8";
+var CACHE = "poe2-buffy-v9";
 var PRECACHE = [
   "./",
   "./index.html",
