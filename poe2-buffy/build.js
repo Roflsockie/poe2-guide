@@ -1,8 +1,8 @@
 
 function cleanMod(line) {
   let t = String(line || "");
-  while (/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]+\})/.test(t)) {
-    t = t.replace(/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]+\})\s*/, "");
+  while (/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]*\})/.test(t)) {
+    t = t.replace(/^(\([A-Za-z_]+\)|\[[A-Za-z_]+\]|\{[A-Za-z_:]*\})\s*/, "");
   }
   t = t.replace(/range:[0-9.]+\+?/g, "");
   return t.trim();
