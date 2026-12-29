@@ -85,4 +85,24 @@ body {
 .guide-tab .card { display: flex; gap: 10px; align-items: flex-start; }
 .guide-tab .card img { width: 48px; height: 48px; border-radius: 8px; }
 .guide-tab table { font-size: 12px; }
-.guide-tab .box, .guide-tab .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guide-tab .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+
+/* --- вкладка Гайд --- */
+.guide-tab { font-size: 14px; line-height: 1.5; }
+.guide-tab h1, .guide-tab h2 { font-size: 20px; color: var(--accent); margin: 0 0 8px; line-height: 1.25; }
+.guide-tab .guide-intro > h1 { display: none; }
+.guide-tab h3 { font-size: 17px; color: var(--accent); margin: 20px 0 8px; }
+.guide-tab .small { font-size: 12px; opacity: 0.75; margin-bottom: 10px; }
+.guide-tab .box { display: block; background: #1a1612; border: 1px solid #2a2520; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 13px; }
+.guide-tab .card > div { min-width: 0; flex: 1; }
+.guide-tab .card img { width: 44px; height: 44px; flex: 0 0 44px; object-fit: contain; background: #241f19; border: 1px solid #2a2520; border-radius: 8px; }
+.guide-tab .iname { font-weight: 600; font-size: 14px; }
+.guide-tab .slot { font-size: 12px; color: var(--accent); margin-bottom: 4px; }
+.guide-tab ul { margin: 4px 0 0 18px; font-size: 13px; }
+.guide-tab li { margin-bottom: 3px; }
+.guide-tab p { margin: 6px 0; font-size: 13px; }
+.guide-tab a { color: var(--accent); word-break: break-word; }
+.guide-tab table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.guide-tab th, .guide-tab td { border: 1px solid #2a2520; padding: 6px 8px; text-align: left; vertical-align: top; }
+.guide-tab th { color: var(--accent); background: #1a1612; }
