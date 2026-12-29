@@ -1,4 +1,4 @@
-var CACHE = "poe2-buffy-v3";
+var CACHE = "poe2-buffy-v4";
 var PRECACHE = [
   "./",
   "./index.html",
@@ -8,7 +8,10 @@ var PRECACHE = [
   "./build.js",
   "./manifest.webmanifest",
   "./data/tree.json",
-  "./data/guide.json"
+  "./data/guide.json",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
