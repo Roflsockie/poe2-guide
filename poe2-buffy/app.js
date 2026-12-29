@@ -311,6 +311,16 @@ async function loadTree() {
   } catch (e) {}
 }
 
+
+function fetchDefaultBuild(itemsTab) {
+  if (!itemsTab || currentBuild) return;
+  fetch("./data/default-build.json").then(function (r) {
+    return r.ok ? r.json() : null;
+  }).then(function (b) {
+    if (b && !currentBuild) openBuild(b);
+  }).catch(function () {});
+}
+
 function init() {
   var buttons = document.querySelectorAll(".tab-btn");
   var panels = document.querySelectorAll(".tab-panel");
@@ -365,9 +375,16 @@ function init() {
       var build = JSON.parse(saved);
       currentBuild = build;
       renderAll(build);
+      if (treeData) {
+        treeView = computeTreeView(treeData, build);
+        var c0 = document.getElementById("treeCanvas");
+        if (c0) fitTreeView(c0, treeView);
+        updateTreeUI();
+      }
       loadGuide();
     }
   } catch (e) {}
+  fetchDefaultBuild(itemsTab);
 
   var canvas = document.getElementById("treeCanvas");
   if (canvas) {

@@ -1,4 +1,4 @@
-var CACHE = "poe2-buffy-v11";
+var CACHE = "poe2-buffy-v12";
 var PRECACHE = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ var PRECACHE = [
   "./manifest.webmanifest",
   "./data/tree.json",
   "./data/guide.json",
+  "./data/default-build.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
