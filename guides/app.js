@@ -292,8 +292,9 @@
       opener = null;
     }
 
-    function open(item, trigger) {
-      if (!itemsById[item]) return;
+    function open(itemId, trigger) {
+      var item = itemsById[itemId];
+      if (!item) return;
       if (overlay) close();
       opener = trigger || null;
 
