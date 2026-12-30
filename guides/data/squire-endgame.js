@@ -9,7 +9,7 @@ window.POE2_GUIDES.push({
   poster: "https://i.ytimg.com/vi/DiqMRL-Vd7A/maxresdefault.jpg",
   posterAlt: "Превью видео PingwinKimy про оруженосца на кинжалах",
   source: { author: "PingwinKimy", title: "Оруженосец на кинжалах. Большой гайд для патча 1.0.1 Path of Exile 2", url: "https://youtu.be/DiqMRL-Vd7A" },
-  intro: "Разбор глав «Оруженосец» (13:41), «Наш шмот» (26:54), «Дерево» (41:45), «Алтари» (49:20) и «Что дальше» (1:01:03). Смотреть шмот автора вживую можно в poe.ninja: /ru/poe2/profile/igorbujhms-5189/conquerorsofwraeclast/character/Pingwin_duelist. Цифры из речи автора, названия сверены по poe2db.",
+  intro: "Разбор глав «Оруженосец» (13:41), «Наш шмот» (26:54), «Дерево» (41:45), «Алтари» (49:20) и «Что дальше» (1:01:03). Шмот автора вживую: https://poe.ninja/ru/poe2/profile/igorbujhms-5189/conquerorsofwraeclast/character/Pingwin_duelist . Цифры из речи автора, названия сверены по poe2db.",
   sections: [
     { id: "squire-gems", title: "Камни Виталика", lead: "Виталик — оруженосец на кинжалах. Четыре умения и один камень поддержки. Он всегда впереди и сам зачищает пачки.", bullets: [
       "«Покров» («Shroud»): Виталик прыгает в невидимость, бьёт из неё и получает огромную скорость перемещения.",
