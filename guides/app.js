@@ -173,6 +173,7 @@
     ].join('\n');
 
     initTabs(view);
+    initItems(view, guide);
   }
 
   function initTabs(view) {
@@ -211,6 +212,118 @@
           activate(next, true);
         }
       });
+    });
+  }
+
+  /* ---------- Модалка-тултип предмета ---------- */
+
+  var RARITY_CLASS = { rare: 'rare', magic: 'magic', normal: 'normal', unique: 'unique' };
+
+  function tierClass(tier) {
+    var t = String(tier || '').toUpperCase();
+    if (t === 'T1' || t === 'T2') return 'gold';
+    if (t === 'T3' || t === 'T4') return 'neutral';
+    if (t === 'BASE') return 'neutral';
+    return 'dim';
+  }
+
+  function tooltipHtml(item, panelId) {
+    var tip = item.tooltip || {};
+    var name = tip.name || item.name || '';
+    var rarity = RARITY_CLASS[item.rarity] || 'normal';
+    var base = tip.base || '';
+    var meta = tip.meta || [];
+    var mods = tip.mods || [];
+    var note = tip.note || '';
+
+    var lines = [
+      '<div class="item-modal__panel" role="dialog" aria-modal="true" aria-labelledby="' + escapeHtml(panelId) + '">',
+      '  <button type="button" class="item-modal__close" aria-label="Закрыть">×</button>',
+      '  <div class="tip-name tip-name--' + rarity + '" id="' + escapeHtml(panelId) + '">' + escapeHtml(name) + '</div>'
+    ];
+    if (base) lines.push('  <div class="tip-base">' + escapeHtml(base) + '</div>');
+    if (meta.length) {
+      lines.push('  <div class="tip-meta">');
+      meta.forEach(function (m) {
+        lines.push('    <span class="tip-meta__item">' + escapeHtml(m.label) + ' ' + escapeHtml(m.value) + '</span>');
+      });
+      lines.push('  </div>');
+    }
+    if (mods.length) {
+      lines.push('  <div class="tip-mods">');
+      mods.forEach(function (mod) {
+        lines.push('    <div class="tip-mod"><span class="tip-tier tip-tier--' + tierClass(mod.tier) + '">' + escapeHtml(mod.tier) + '</span><span class="tip-mod__text">' + escapeHtml(mod.text) + '</span></div>');
+      });
+      lines.push('  </div>');
+    }
+    if (note) {
+      lines.push('  <div class="tip-note">');
+      lines.push('    <div class="tip-note__label">Почему важно</div>');
+      lines.push('    <p class="tip-note__text">' + escapeHtml(note) + '</p>');
+      lines.push('  </div>');
+    }
+    lines.push('</div>');
+    return lines.join('\n');
+  }
+
+  function initItems(view, guide) {
+    var itemsById = {};
+    (guide.sections || []).forEach(function (section) {
+      (section.items || []).forEach(function (item) {
+        itemsById[item.id] = item;
+      });
+    });
+
+    var overlay = null;
+    var panelWrap = null;
+    var opener = null;
+    var onKeydown = null;
+
+    function close() {
+      if (!overlay) return;
+      overlay.remove();
+      overlay = null;
+      document.body.classList.remove('modal-open');
+      if (onKeydown) {
+        document.removeEventListener('keydown', onKeydown);
+        onKeydown = null;
+      }
+      if (opener && opener.focus) opener.focus();
+      opener = null;
+    }
+
+    function open(item, trigger) {
+      if (!itemsById[item]) return;
+      if (overlay) close();
+      opener = trigger || null;
+
+      overlay = document.createElement('div');
+      overlay.className = 'item-modal';
+      overlay.innerHTML = tooltipHtml(item, 'itemModalTitle');
+      document.body.appendChild(overlay);
+      document.body.classList.add('modal-open');
+
+      var closeBtn = overlay.querySelector('.item-modal__close');
+      if (closeBtn) closeBtn.focus();
+
+      overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) close();
+        else if (closeBtn && event.target.closest && event.target.closest('.item-modal__close')) close();
+      });
+
+      onKeydown = function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close();
+        }
+      };
+      document.addEventListener('keydown', onKeydown);
+    }
+
+    view.addEventListener('click', function (event) {
+      var card = event.target.closest ? event.target.closest('.item-card') : null;
+      if (!card || !view.contains(card)) return;
+      open(card.getAttribute('data-item-id'), card);
     });
   }
 
