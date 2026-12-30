@@ -1,6 +1,13 @@
 (function () {
   'use strict';
 
+  function linkify(value) {
+    var out = escapeHtml(value);
+    return out.replace(/(https?:\/\/[^\s<]+)([.,;:!?)]*)/g, function (m, url, tail) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + tail;
+    });
+  }
+
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -113,7 +120,7 @@
       lines.push('  <div class="section-label">Что искать</div>');
       lines.push('  <ul class="section-bullets">');
       bullets.forEach(function (b) {
-        lines.push('    <li>' + escapeHtml(b) + '</li>');
+        lines.push('    <li>' + linkify(b) + '</li>');
       });
       lines.push('  </ul>');
     }
@@ -163,6 +170,7 @@
       '    </div>',
       '  </header>',
       sourceHtml(guide),
+      guide.intro ? '<p class="section-lead guide-intro">' + linkify(guide.intro) + '</p>' : '',
       '  <div class="tabs" role="tablist" aria-label="Разделы гайда">',
       tabs,
       '  </div>',
